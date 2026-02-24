@@ -1,0 +1,16 @@
+{
+  "name": "titan-starter-kit",
+  "version": "0.1.0",
+  "description": "Drop-in retention components powered by TITAN Protocol + Demos Network",
+  "main": "index.js",
+  "type": "module",
+  "keywords": ["titan", "demos", "retention", "leaderboard", "missions", "web3", "solana"],
+  "license": "MIT",
+  "dependencies": {
+    "@kynesyslabs/demosdk": "latest"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TITAN Starter Kit — Basic Connect</title>
+  <style>
+    * { margin: 0; box-sizing: border-box; }
+    body { background: #02040a; color: #fff; font-family: Rajdhani, sans-serif; padding: 40px; }
+    button { background: transparent; border: 2px solid #00F0FF; color: #00F0FF; padding: 12px 24px; font-size: 14px; font-weight: 700; letter-spacing: 3px; cursor: pointer; text-transform: uppercase; }
+    button:hover { background: #00F0FF; color: #000; }
+    #output { margin-top: 24px; font-size: 14px; color: #888; white-space: pre-wrap; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; letter-spacing: 2px; margin: 4px; }
+    .badge-ok { border: 1px solid #00ff88; color: #00ff88; }
+    .badge-empty { border: 1px solid #555; color: #555; }
+  </style>
+</head>
+<body>
+  <h1 style="font-size:32px; margin-bottom: 8px;">TITAN × Demos Connect</h1>
+  <p style="color:#666; margin-bottom: 24px;">Minimal example: discover wallet, connect, fetch identities.</p>
+
+  <button id="connectBtn">Connect Demos Wallet</button>
+  <div id="output"></div>
+
+  <script type="module">
+    // You can also: import { connectDemos, getDemosIdentities } from 'titan-starter-kit'
+    // For this standalone example, we inline the logic:
+
+    const output = document.getElementById('output')
+    const btn = document.getElementById('connectBtn')
+
+    function log(msg) { output.textContent += msg + '\n' }
+
+    async function discoverProvider(retries = 5, delay = 600) {
+      return new Promise(resolve => {
+        let found = false, attempts = 0
+        const onAnnounce = (e) => {
+          if (found) return
+          const p = e?.detail?.provider
+          if (!p) return
+          found = true
+          window.removeEventListener('demosAnnounceProvider', onAnnounce)
+          resolve(p)
+        }
+        window.addEventListener('demosAnnounceProvider', onAnnounce)
+        const tryIt = () => {
+          if (found) return
+          const g = window.demos?.provider || window.demosProvider || window.demos
+          if (g?.request) { found = true; resolve(g); return }
+          window.dispatchEvent(new Event('demosRequestProvider'))
+          if (++attempts < retries) setTimeout(tryIt, delay)
+          else setTimeout(() => { if (!found) resolve(null) }, delay)
+        }
+        tryIt()
+      })
+    }
+
+    btn.addEventListener('click', async () => {
+      log('Discovering Demos Wallet...')
+      const provider = await discoverProvider()
+      if (!provider) { log('ERROR: Demos Wallet extension not found.'); return }
+      log('Provider found! Requesting connect...')
+
+      const res = await provider.request({ method: 'connect' })
+      if (!res.success) { log('Connect denied.'); return }
+
+      const address = res.data?.address || res.data
+      log(`Connected: ${address}`)
+
+      log('Fetching identities...')
+      const xm = await provider.request({ method: 'getXmIdentities' }).catch(() => ({ success: false }))
+      const full = xm.success ? (xm.data?.response || xm.data || {}) : {}
+      const web2 = full.web2 || {}
+
+      const linked = Object.entries(web2).filter(([,v]) => v && (Array.isArray(v) ? v.length > 0 : true))
+      if (linked.length === 0) {
+        log('No linked identities yet. Link Twitter/Telegram/GitHub in the Demos extension.')
+      } else {
+        log(`Linked accounts: ${linked.map(([k]) => k).join(', ')}`)
+      }
+      log('\nDone.')
+    })
+  </script>
+</body>
+</html>
